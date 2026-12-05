@@ -12,7 +12,7 @@ flowchart LR
   B <-->|Optional relay| TURN
 ```
 
-- React/Vite/TypeScript frontend. Node/TypeScript serverless API; select compatible framework in WHISP-001.
+- React/Vite/TypeScript frontend. Node 24/TypeScript serverless API using native Request/Response handlers, npm workspaces and root Vercel API entrypoints (WHISP-001).
 - Prefer a shared, non-durable signaling transport. Verify Vercel WebSocket support, execution limits and cross-instance delivery first; if unsuitable, use a free managed realtime signaling adapter only if retention controls are acceptable. If no such service is available, demonstrate invite/answer exchange manually as a clearly labeled fallback; do not silently persist signaling in PostgreSQL.
 - WebRTC Data Channels carry chat and files; WebRTC media carries voice/video. Four-participant mesh conference (six peer connections). No SFU initially.
 - Metered STUN/TURN is conditional on current free quotas; request temporary credentials through an authenticated API where supported. TURN-only default, no silent downgrade. Direct P2P is explicit opt-in with peer IP disclosure warning.
