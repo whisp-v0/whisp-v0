@@ -2,7 +2,7 @@
 
 **Authenticate. Connect. Forward. Forget.**
 
-React/Vite/TypeScript health demo with a Node API and server-only Neon PostgreSQL adapter. Authentication and communications are planned in WHISP-002 onward.
+React/Vite/TypeScript health demo with a Node API and server-only Neon PostgreSQL adapter. Local authentication is implemented in WHISP-002; communications are planned in later tickets. See [authentication setup and limitations](docs/authentication.md).
 
 ## Local setup
 
@@ -23,7 +23,7 @@ npm run db:migrate
 curl --fail http://127.0.0.1:3001/api/ready
 ```
 
-Migrations run explicitly, never during builds or health checks. The initial migration creates only a migration ledger; account tables belong to WHISP-002. Run one migration job at a time against the intended database branch. The runner applies each pending SQL file and its ledger insert in one transaction; applied files must not be edited. The `prisma/migrations` path is inherited from the scaffold; this runner uses SQL directly, with no Prisma dependency.
+Migrations run explicitly, never during builds or health checks. The initial migration creates a migration ledger; migration 002 adds the account table. Run one migration job at a time against the intended database branch. The runner applies each pending SQL file and its ledger insert in one transaction; applied files must not be edited. The `prisma/migrations` path is inherited from the scaffold; this runner uses SQL directly, with no Prisma dependency.
 
 ## Commands and routes
 
@@ -54,6 +54,6 @@ Deployment evidence and remaining checks live in [verification](docs/verificatio
 - `infrastructure`: provider setup, quotas, retention and cost safeguards.
 - `tests`: behavior checks; `jira-tickets`: implementation backlog.
 
-Read [architecture](docs/architecture.md) and [privacy model](docs/privacy-and-threat-model.md). This demo stores no accounts, messages or activity. The migration ledger stores schema filenames only. Application request/error logging and analytics are absent; providers may retain operational metadata. Database credentials are used exclusively by backend code; Neon remains a credential-protected public service, not a private-network database.
+Read [architecture](docs/architecture.md) and [privacy model](docs/privacy-and-threat-model.md). Authentication stores only account credentials and verifiers; no messages or activity are stored. The migration ledger stores schema filenames only. Application request/error logging and analytics are absent; providers may retain operational metadata. Database credentials are used exclusively by backend code; Neon remains a credential-protected public service, not a private-network database.
 
 No provider account, billing control or live deployment has been configured by this implementation. No production-readiness, audited-security or concurrency claim is made.

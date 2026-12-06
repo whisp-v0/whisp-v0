@@ -27,3 +27,23 @@ Use synthetic accounts and files. Do not load test third-party systems without a
 - [ ] Confirm account eligibility and apply spending/retention safeguards in provider consoles; these settings cannot be established by repository configuration.
 
 Unit tests inject a database probe and do not contact providers. Local smoke is an HTTP check, not browser interaction or a hosted Vercel build. All original communication-feature checklist items above remain future work. WHISP-001 remains incomplete until the live checks and account safeguards are evidenced.
+
+### Neon connection follow-up — 2026-12-05
+
+- PASS: Neon CLI authenticated and linked existing project `green-pond-24258879`, organization `org-silent-tooth-66518031`, existing `production` branch. Connection strings populated in ignored root `.env`; local link `.neon` is ignored too.
+- PASS: App readiness handler executed read-only `SELECT 1` against Neon and returned 200. No migrations or data writes were run.
+- PASS: `npm run check` under Node 24 after CLI dependency installation: lint, four tests, typecheck and production build.
+- PENDING: Separate preview branch, migration execution, Vercel environment variables/HTTPS preview and account safeguards. The earlier missing-local-connection blocker is resolved; these remaining checks are unchanged.
+
+## WHISP-002 — local authentication (2026-12-06)
+
+- PASS: `npm run lint`, `npm test` (10 tests), `npm run typecheck`, `npm run build`, `git diff --check`.
+- PASS: `psql -h 127.0.0.1 -p 55439 -d postgres -v ON_ERROR_STOP=1 -f apps/api/prisma/migrations/001_initialize.sql -f apps/api/prisma/migrations/002_accounts.sql -f tests/integration/accounts.sql` against disposable PostgreSQL 18. Constraints, account-only columns, credential-version update and deletion checked; fixture transaction rolled back and instance stopped.
+- PASS: real Argon2id hashing with synthetic credentials; HTTP handler integration uses in-memory account adapter. Tests cover signup normalization/collision, absent/wrong credentials, Origin rejection, size/time limits, session tampering/expiry, protected requests, logout-all and fresh-auth deletion. These are not live Neon adapter tests.
+- PASS: independent bounded review; stalled-body and initial dummy-hash concurrency findings corrected, with timeout regression test.
+- NOT RUN: `npm ci` (dependencies installed using `npm install argon2@0.44.0 zod@4.1.13 -w @whisp/api`); Node 24 execution (available runtime Node 26.8.1/npm 11.19.0).
+- BLOCKED: `npm audit --omit=dev` (registry DNS/network unavailable). Installation reported one high-severity advisory; scope remains unverified. No forced upgrades applied.
+- NOT VERIFIED: live Neon API integration, browser interaction, Node 24/native Argon2 Vercel packaging and provider retention. No production schema changes or deployment performed.
+- BLOCKED: hosted authentication intentionally returns 503 until shared non-durable rate limiting is approved/integrated. Local demo only, 20 operations/minute and two concurrent operations per process.
+- Acceptance criteria: signup/verifier-only persistence, required three credentials and collision/validation behavior, unauthorized rejection and no application credential logging, and no email/phone/KYC are MET by source review, handler tests and SQL checks. Live system behavior remains NOT VERIFIED.
+- Status: INCOMPLETE for full ticket completion. See [authentication](authentication.md) for configuration, routes, retention and recovery limitations. WHISP-003 remains out of scope.
