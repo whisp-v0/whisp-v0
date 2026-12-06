@@ -26,3 +26,17 @@ DO $$ BEGIN
   IF EXISTS (SELECT FROM accounts WHERE username = 'synthetic_user') THEN RAISE EXCEPTION 'Deletion failed'; END IF;
 END $$;
 ROLLBACK;
+
+-- Rotation compare-and-swap: an old version must not replace a committed key.
+BEGIN;
+INSERT INTO accounts VALUES ('00000000-0000-4000-8000-000000000004', 'rotation_fixture', '$argon2id$synthetic', repeat('a', 64), 1);
+UPDATE accounts SET wak_verifier = repeat('b', 64), credential_version = credential_version + 1
+WHERE username = 'rotation_fixture' AND credential_version = 1 AND wak_verifier = repeat('a', 64);
+UPDATE accounts SET wak_verifier = repeat('c', 64), credential_version = credential_version + 1
+WHERE username = 'rotation_fixture' AND credential_version = 1 AND wak_verifier = repeat('a', 64);
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT FROM accounts WHERE username = 'rotation_fixture' AND credential_version = 2 AND wak_verifier = repeat('b', 64)) THEN
+    RAISE EXCEPTION 'Stale rotation overwrote newer credentials';
+  END IF;
+END $$;
+ROLLBACK;

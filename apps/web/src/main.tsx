@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles/main.css';
+import { Renewal } from './Renewal.js';
 function App() {
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [username, setUsername] = useState('');
@@ -36,6 +37,7 @@ function App() {
     {revealed ? <section aria-label="Your authentication key"><h2>Save your WAK now</h2><p>This key is shown once. Keep it somewhere safe; you need it with your username and password to sign in.</p><code>{revealed}</code><p><button onClick={() => setRevealed('')}>I saved my WAK</button></p></section> : <>
       <h2>{user ? `Signed in as ${user}` : mode === 'signup' ? 'Create account' : 'Sign in'}</h2>
       {user && <button disabled={busy} onClick={() => void submit('logout')}>Sign out all sessions</button>}
+      {user && <Renewal username={user} onCommitted={() => { setUser(''); setPassword(''); setWak(''); setMessage('WAK renewed. All sessions signed out. Sign in with your new key.'); }} />}
       <form onSubmit={event => { event.preventDefault(); void submit(user ? 'delete' : mode); }}>
         {user && <p>To permanently delete your account, enter all three credentials below. This cannot be undone.</p>}
         <p><label>Username <input required minLength={3} maxLength={32} autoCapitalize="none" autoComplete="username" value={username} onChange={e => setUsername(e.target.value)} /></label></p>

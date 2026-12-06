@@ -1,4 +1,4 @@
-# WHISP-002 authentication
+# WHISP authentication
 
 ## Local setup and deployment boundary
 
@@ -22,6 +22,21 @@ The local limiter holds only a global counter/window and active count: 20 operat
 
 ## Privacy and limitations
 
-Account rows contain UUID, normalized username, password hash, WAK verifier and credential version only. No timestamps or activity/history tables are added. Browser secrets exist only in component memory and are cleared after submission/dismissal; no browser storage is used. Application handlers never log request bodies or errors. Provider logging/retention must be reviewed before public use. No email, phone, KYC or conventional account recovery exists. Key rotation belongs to WHISP-003; no communication or signaling connections exist yet.
+Account rows contain UUID, normalized username, password hash, WAK verifier and credential version only. No timestamps or activity/history tables are added. Browser secrets exist only in component memory and are cleared after submission/dismissal; no browser storage is used. Application handlers never log request bodies or errors. Provider logging/retention must be reviewed before public use. No email, phone, KYC or conventional account recovery exists. WHISP-003 implements WAK renewal as described below; no communication or signaling connections exist yet.
 
 Verification covers real hashing and HTTP Request/Response behavior with an in-memory account adapter. This is not proof of live Neon integration, SQL migration execution, browser interaction, Vercel native binary packaging, provider retention or deployment. The migration and SQL integration checks passed on disposable PostgreSQL 18; live Neon adapter integration and a browser smoke test remain required for full ticket completion.
+
+
+## WHISP-003: WAK renewal
+
+While signed in, use **Renew your WAK** and enter your current password and WAK. The server generates a replacement using the existing 32-byte CSPRNG generator. Save the displayed key, check the receipt box and confirm. Confirmation signs out all sessions; sign in again with the replacement. Renewal changes only the WAK verifier and credential version; it does not change the password, account UUID or any communication identity keys. No schema migration is needed.
+
+- `POST /api/auth/renew`: session plus `{username,password,wak}`. Fresh credential checks must match the signed-in account. Returns `{wak,token,expiresIn:120}`. The replacement is shown only in this response; there is no retrieval endpoint.
+- `POST /api/auth/renew-confirm`: same session plus `{token,wak,saved:true}`. Supplying the generated key proves possession of the response; choosing a different key fails. The signed token contains only account ID, expected credential version, session digest, new WAK verifier and expiry. Its HMAC is domain-separated from session signatures. Tokens are client-held in memory, never stored server-side or put in URLs.
+- Confirmation verifies token signature, expiry, account, session binding, expected version and replacement verifier. One SQL update conditionally replaces the verifier and increments the version if both the old version and old verifier still match. Concurrent confirmations have at most one winner, including when handled by different API instances. Pending tokens cannot be replayed after success or logout.
+
+Pending renewal expires after two minutes, and the original session must still be valid at request authorization. Abandonment, cancellation or expiry without confirmation leaves the current key unchanged. A fresh start produces another random replacement; no pending activity records or timers are stored server-side. Multiple unconfirmed tokens may coexist until expiry; the first successful confirmation invalidates the others by advancing the version. A commit requires the same session cookie, so a token cannot be moved to another signed session.
+
+Every subsequent protected HTTP request reads the account version, so previously issued cookies are rejected after commit even before their five-minute expiry. Requests authorized before commit may finish. No active signaling connections exist yet: immediate socket closure is **not implemented or verified**. WHISP-004 must enforce expiry/version changes for live connections using an approved ephemeral adapter before claiming active signaling revocation.
+
+If a confirmation response is lost, it may already have committed. Keep the saved replacement and try signing in with it; do not assume the old key still works. The UI preserves the pending key on request failure until dismissal/timeout and explains this uncertainty. Refreshing or closing the page loses the in-memory pending key/token. There is no conventional recovery if the active key is lost. The existing hosted-authentication guard and provider retention limitations remain unchanged.

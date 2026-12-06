@@ -41,3 +41,4 @@ export class Limits {
   }
   leave() { this.active--; }
 }
+// Rotating secret for signing session cookies. In a real deployment, this should be stored in a secure location and rotated periodically.
