@@ -58,3 +58,12 @@ Unit tests inject a database probe and do not contact providers. Local smoke is 
 - NOT VERIFIED: browser smoke test and live Neon integration; hosted execution still fails closed pending WHISP-002's shared transient limiter. No new infrastructure, dependencies, migration or cost. User's pre-existing `security.ts` edit preserved.
 - NOT IMPLEMENTED / NOT VERIFIED: active signaling connection invalidation, because signaling does not exist yet. WHISP-004 must implement live expiry/version enforcement; no immediate socket-revocation claim is made. Requests already authorized before commit may finish.
 - Status: INCOMPLETE for full ticket completion due to active signaling integration and browser/live-environment evidence. Local renewal implementation is available for review. No later ticket was implemented and no deployment/live data change occurred.
+
+## Account stored-function refactor (2026-12-06)
+
+- Scope: six account operations moved to migration `003_account_functions.sql`; `accounts.ts` now makes parameterized function calls. Existing API and account storage contracts preserved; no dependencies or external resources added.
+- PASS: `npm run check` (lint, 14 tests, typecheck and frontend build); `git diff --check`.
+- PASS: `psql -h 127.0.0.1 -p 55439 -d postgres -v ON_ERROR_STOP=1 -1 -f apps/api/prisma/migrations/003_account_functions.sql` on disposable PostgreSQL 18, followed by `psql -h 127.0.0.1 -p 55439 -d postgres -v ON_ERROR_STOP=1 -f tests/integration/account-functions.sql -f tests/integration/accounts.sql`. All six routines and existing SQL regressions passed; synthetic fixtures rolled back and server stopped.
+- PASS: independent read-only review found no actionable defects. Separate runtime roles require explicit function execution grants; documented in authentication guide. SECURITY INVOKER and PUBLIC execution revocation avoid introducing privileged public routines.
+- NOT RUN: `npm ci` (no dependency changes). NOT VERIFIED: Node 24 (available Node 26), live Neon adapter integration or hosted deployment. No live database changes made; migration 003 must be applied to the intended database before using this adapter.
+- Status: READY FOR REVIEW for the local refactor; inherited hosted-authentication and signaling limitations remain unchanged.

@@ -151,3 +151,9 @@ Start in [Renewal.tsx](apps/web/src/Renewal.tsx), the component shown to signed-
 Follow those actions in [handler.ts](apps/api/src/auth/handler.ts). [renewal.ts](apps/api/src/auth/renewal.ts) signs and checks the expiring confirmation token; it contains a verifier, never the raw key. [accounts.ts](apps/api/src/auth/accounts.ts) uses `rotate` to update the verifier and increment the credential version in one conditional SQL statement. That version prevents two renewals from overwriting one another and invalidates old session cookies.
 
 Search for `renewal` or `racing confirmations` in [auth.test.ts](tests/unit/auth.test.ts) to see examples of success, expiry, tampering and concurrent requests. Read the WHISP-003 section of [authentication.md](docs/authentication.md) for cancellation, response-loss and revocation semantics.
+
+## Account queries now live in PostgreSQL functions
+
+[accounts.ts](apps/api/src/auth/accounts.ts) is a small adapter: it sends parameters to stored database functions and reads their returned rows or booleans. To see the actual SELECT/INSERT/UPDATE/DELETE logic, open [003_account_functions.sql](apps/api/prisma/migrations/003_account_functions.sql). For example, `rotate` calls `public.whisp_account_rotate`; that function checks the old version/verifier and changes the key atomically.
+
+These are PostgreSQL **functions**, called with `SELECT`; procedures use `CALL` and have different return conventions. Both store reusable logic in the database. Updating a function later requires a new migration, just like changing a table. Tests for the database behavior are in [account-functions.sql](tests/integration/account-functions.sql).

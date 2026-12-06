@@ -12,11 +12,11 @@ export interface Accounts {
 export function databaseAccounts(): Accounts {
   const sql = neon(databaseUrl(), { fetchOptions: { signal: AbortSignal.timeout(5000) } });
   return {
-    async find(username) { return (await sql`SELECT id, username, password_hash, wak_verifier, credential_version FROM accounts WHERE username = ${username}`)[0] as Account | undefined; },
-    async byId(id) { return (await sql`SELECT id, username, password_hash, wak_verifier, credential_version FROM accounts WHERE id = ${id}`)[0] as Account | undefined; },
-    async create(a) { return (await sql`INSERT INTO accounts (id, username, password_hash, wak_verifier, credential_version) VALUES (${a.id}, ${a.username}, ${a.password_hash}, ${a.wak_verifier}, ${a.credential_version}) ON CONFLICT (username) DO NOTHING RETURNING id`).length === 1; },
-    async rotate(id, version, previousVerifier, nextVerifier) { return (await sql`UPDATE accounts SET wak_verifier = ${nextVerifier}, credential_version = credential_version + 1 WHERE id = ${id} AND credential_version = ${version} AND wak_verifier = ${previousVerifier} RETURNING id`).length === 1; },
-    async revoke(id, version) { return (await sql`UPDATE accounts SET credential_version = credential_version + 1 WHERE id = ${id} AND credential_version = ${version} RETURNING id`).length === 1; },
-    async delete(id, version) { return (await sql`DELETE FROM accounts WHERE id = ${id} AND credential_version = ${version} RETURNING id`).length === 1; },
+    async find(username) { return (await sql`SELECT * FROM public.whisp_account_find(${username})`)[0] as Account | undefined; },
+    async byId(id) { return (await sql`SELECT * FROM public.whisp_account_by_id(${id}::uuid)`)[0] as Account | undefined; },
+    async create(a) { return (await sql`SELECT public.whisp_account_create(${a.id}::uuid, ${a.username}, ${a.password_hash}, ${a.wak_verifier}, ${a.credential_version}::integer) AS ok`)[0]?.ok === true; },
+    async rotate(id, version, previousVerifier, nextVerifier) { return (await sql`SELECT public.whisp_account_rotate(${id}::uuid, ${version}::integer, ${previousVerifier}, ${nextVerifier}) AS ok`)[0]?.ok === true; },
+    async revoke(id, version) { return (await sql`SELECT public.whisp_account_revoke(${id}::uuid, ${version}::integer) AS ok`)[0]?.ok === true; },
+    async delete(id, version) { return (await sql`SELECT public.whisp_account_delete(${id}::uuid, ${version}::integer) AS ok`)[0]?.ok === true; },
   };
 }
